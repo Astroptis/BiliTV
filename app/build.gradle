@@ -19,8 +19,8 @@ android {
         applicationId 'com.astroptis.bilitv'
         minSdk 16
         targetSdk 28
-        versionCode 1
-        versionName '0.1.0'
+        versionCode 2
+        versionName '0.1.1'
         multiDexEnabled true
         // B 站客户端 appkey/appsec 属敏感凭据，不写进仓库；缺省为空时 App 仍能构建运行，
         // 但需要 App 签名的接口会失败（取流/任务等），使用时请自行填写 local.properties。
