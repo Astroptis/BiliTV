@@ -26,7 +26,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /** 通用视频列表：搜索 / 历史 / 收藏 / 稍后再看。 */
-public class VideoListFragment extends Fragment {
+public class VideoListFragment extends Fragment implements com.astroptis.bilitv.ui.MenuRefreshable {
     public enum Mode { SEARCH, HISTORY, FAV, TOVIEW }
 
     private static final String ARG_MODE = "mode";
@@ -46,6 +46,10 @@ public class VideoListFragment extends Fragment {
     private int generation;
     private int inFlightGen = -1;
     private long favFolder;
+    private String favFolderTitle = "";
+    private TextView folderButton;
+    private static long sFavFolder;
+    private static String sFavFolderTitle = "";
     private RecyclerView listView;
     private int scrollPos;
 
@@ -69,6 +73,7 @@ public class VideoListFragment extends Fragment {
         title = v.findViewById(R.id.list_title);
         status = v.findViewById(R.id.list_status);
         searchButton = v.findViewById(R.id.list_search);
+        folderButton = v.findViewById(R.id.list_folder);
         title.setText(titleOf());
 
         RecyclerView list = v.findViewById(R.id.list_items);
@@ -99,9 +104,24 @@ public class VideoListFragment extends Fragment {
         searchButton.setOnClickListener(new View.OnClickListener() {
             @Override public void onClick(View x) { askKeyword(); }
         });
+        if (folderButton != null) {
+            folderButton.setVisibility(mode == Mode.FAV ? View.VISIBLE : View.GONE);
+            folderButton.setFocusable(mode == Mode.FAV);
+            folderButton.setFocusableInTouchMode(mode == Mode.FAV);
+            folderButton.setOnClickListener(new View.OnClickListener() {
+                @Override public void onClick(View x) { chooseFolder(); }
+            });
+        }
 
         io = Executors.newSingleThreadExecutor();
-        if (adapter.count() > 0) {
+        if (mode == Mode.FAV) {
+            // 进入收藏页直接打开「默认收藏夹」，不弹窗；切换收藏夹用标题栏的收藏夹按钮
+            if (favFolder == 0 && adapter.count() == 0) {
+                initDefaultFolder();
+            } else {
+                updateFolderButton();
+            }
+        } else if (adapter.count() > 0) {
             // 从播放页返回：保留原列表与位置，焦点回到刚才那张卡片
             status.setVisibility(View.GONE);
             ListFocus.restore(list, scrollPos, adapter.count(),
@@ -168,6 +188,135 @@ public class VideoListFragment extends Fragment {
             }
         });
         return true;
+    }
+
+    /** 菜单键：收藏页切换收藏夹；其他列表页刷新当前列表。 */
+    @Override public void onMenuRefresh() {
+        if (mode == Mode.FAV) {
+            chooseFolder();
+            return;
+        }
+        if (io == null || adapter == null) return;
+        page = 1;
+        end = false;
+        generation++;
+        adapter.clear();
+        loading = false;
+        scrollPos = 0;
+        loadMore();
+    }
+
+    /** 拉取收藏夹列表并弹出选择框（只有 1 个时直接用）。 */
+    private void chooseFolder() {
+        if (io == null) return;
+        status.setText("正在读取收藏夹…");
+        final Account acc = TokenStore.get(requireContext());
+        final long mid = acc == null ? 0 : acc.mid;
+        io.execute(new Runnable() {
+            @Override public void run() {
+                try {
+                    final List<InteractionApi.Folder> folders = InteractionApi.folders(mid, 0);
+                    handler.post(new Runnable() {
+                        @Override public void run() {
+                            if (getView() == null) return;
+                            if (folders == null || folders.isEmpty()) {
+                                status.setText("没有收藏夹");
+                                return;
+                            }
+                            if (folders.size() == 1) {
+                                selectFolder(folders.get(0));
+                                return;
+                            }
+                            final String[] labels = new String[folders.size()];
+                            for (int i = 0; i < folders.size(); i++) {
+                                InteractionApi.Folder f = folders.get(i);
+                                labels[i] = f.title + "（" + f.count + "）";
+                            }
+                            new android.app.AlertDialog.Builder(requireContext())
+                                    .setTitle("选择收藏夹")
+                                    .setItems(labels,
+                                            new android.content.DialogInterface.OnClickListener() {
+                                        @Override public void onClick(
+                                                android.content.DialogInterface d, int which) {
+                                            selectFolder(folders.get(which));
+                                        }
+                                    })
+                                    .setNegativeButton("取消", null)
+                                    .show();
+                        }
+                    });
+                } catch (final Exception e) {
+                    handler.post(new Runnable() {
+                        @Override public void run() {
+                            if (getView() != null) {
+                                status.setText("读取收藏夹失败：" + e.getMessage());
+                            }
+                        }
+                    });
+                }
+            }
+        });
+    }
+
+    /**
+     * 进入收藏页：先打开「默认收藏夹」（收藏夹列表里的第一个，通常是默认收藏夹），
+     * 加载完成后直接展示列表，不弹窗。想换收藏夹点顶部「收藏夹」按钮。
+     */
+    private void initDefaultFolder() {
+        status.setText("加载中…");
+        final Account acc = TokenStore.get(requireContext());
+        final long mid = acc == null ? 0 : acc.mid;
+        io.execute(new Runnable() {
+            @Override public void run() {
+                InteractionApi.Folder def = null;
+                try {
+                    List<InteractionApi.Folder> fs = InteractionApi.folders(mid, 0);
+                    if (fs != null && !fs.isEmpty()) {
+                        long defaultId = 0;
+                        try { defaultId = InteractionApi.defaultFavFolder(mid); } catch (Exception ignored) {}
+                        for (InteractionApi.Folder f : fs) {
+                            if (defaultId != 0 && f.id == defaultId) { def = f; break; }
+                        }
+                        if (def == null) def = fs.get(0);
+                    }
+                } catch (Exception ignored) {
+                }
+                final InteractionApi.Folder chosen = def;
+                handler.post(new Runnable() {
+                    @Override public void run() {
+                        if (getView() == null) return;
+                        if (chosen == null) {
+                            status.setText("没有收藏夹");
+                            return;
+                        }
+                        selectFolder(chosen);
+                    }
+                });
+            }
+        });
+    }
+
+    private void updateFolderButton() {
+        if (folderButton != null && mode == Mode.FAV) {
+            folderButton.setText(favFolderTitle.isEmpty() ? "收藏夹" : favFolderTitle + " ▾");
+        }
+    }
+
+    private void selectFolder(InteractionApi.Folder f) {
+        if (f == null) return;
+        favFolder = f.id;
+        favFolderTitle = f.title;
+        sFavFolder = f.id;
+        sFavFolderTitle = f.title;
+        if (title != null) title.setText(titleOf());
+        updateFolderButton();
+        page = 1;
+        end = false;
+        generation++;
+        adapter.clear();
+        loading = false;
+        scrollPos = 0;
+        loadMore();
     }
 
     private void askKeyword() {
