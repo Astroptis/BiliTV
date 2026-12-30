@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#0F0F0F" android:clipChildren="false"
+    android:fillViewport="true">
+    <LinearLayout
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:clipChildren="false" android:orientation="vertical"
+        android:padding="32dp">
+        <TextView android:id="@+id/task_header" style="@style/PageTitle"
+            android:text="任务中心" />
+        <TextView android:id="@+id/task_claim"
+            style="@style/CapsuleButton" android:layout_marginTop="20dp"
+            android:text="一键领取全部" android:textColor="#FB7299" />
+        <LinearLayout android:id="@+id/task_rows"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:clipChildren="false"
+            android:orientation="vertical" />
+        <TextView android:id="@+id/task_hint" style="@style/PageStatus"
+            android:text="按 OK 领取 · BACK 返回" />
+    </LinearLayout>
+</ScrollView>

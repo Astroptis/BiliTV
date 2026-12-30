@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 卡片底：圆角 14dp 深色实体 + 细描边；获得焦点时提亮底色并换成粉色描边（B 方案） -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_focused="true">
+        <shape android:shape="rectangle">
+            <corners android:radius="14dp" />
+            <stroke android:width="2dp" android:color="#FB7299" />
+            <solid android:color="#1E1E26" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="14dp" />
+            <stroke android:width="1dp" android:color="#202028" />
+            <solid android:color="#17171D" />
+        </shape>
+    </item>
+</selector>

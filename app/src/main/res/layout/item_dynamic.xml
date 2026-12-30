@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="6dp"
+    android:orientation="horizontal" android:padding="14dp"
+    android:background="@drawable/card_focus_bg"
+    android:focusable="true" android:focusableInTouchMode="true">
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/dyn_author"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="6dp"
+            android:textColor="#99CCFF" android:textSize="16sp" />
+        <TextView android:id="@+id/dyn_text"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="6dp"
+            android:layout_marginTop="6dp" android:ellipsize="end" android:maxLines="4"
+            android:textColor="#EEEEEE" android:textSize="18sp" />
+        <TextView android:id="@+id/dyn_meta"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="6dp"
+            android:layout_marginTop="6dp" android:textColor="#777777" android:textSize="14sp" />
+    </LinearLayout>
+    <ImageView android:id="@+id/dyn_cover"
+        android:layout_width="120dp" android:layout_height="72dp"
+        android:layout_marginStart="12dp" android:background="#222222"
+        android:contentDescription="封面" android:scaleType="centerCrop" />
+</LinearLayout>

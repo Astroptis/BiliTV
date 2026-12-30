@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- B 方案首页：深色底 + 顶栏品牌块 + 三列卡片网格 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#0E0E12" android:orientation="vertical">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="horizontal"
+        android:paddingStart="24dp" android:paddingTop="18dp"
+        android:paddingEnd="24dp" android:paddingBottom="6dp">
+
+        <View android:layout_width="26dp" android:layout_height="26dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/brand_dot" />
+
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="为你推荐" android:textColor="#E8E8EF"
+            android:textSize="15sp" android:textStyle="bold" />
+
+        <!-- 右上角当前时间（刷新仍可用遥控器菜单键） -->
+        <TextView android:id="@+id/home_clock"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="#7C7C8A" android:textSize="14sp" />
+    </LinearLayout>
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:clipChildren="false">
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/feed_list"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:clipChildren="false" android:clipToPadding="false"
+            android:paddingStart="14dp" android:paddingTop="10dp"
+            android:paddingEnd="14dp" android:paddingBottom="20dp" />
+        <TextView android:id="@+id/feed_status"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:text="加载中…"
+            android:textColor="#8A8A92" android:textSize="22sp" />
+    </FrameLayout>
+</LinearLayout>

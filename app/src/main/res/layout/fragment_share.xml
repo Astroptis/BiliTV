@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#0F0F0F" android:clipChildren="false"
+    android:orientation="vertical" android:padding="32dp">
+    <TextView android:id="@+id/share_title" style="@style/PageTitle"
+        android:ellipsize="end" android:maxLines="1" />
+    <TextView android:id="@+id/share_sub" style="@style/PageStatus"
+        android:text="选择好友发送视频卡片（分享成功计 +5 经验）" />
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/share_list"
+        android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_marginTop="12dp"
+        android:clipChildren="false" android:clipToPadding="false" />
+    <TextView android:id="@+id/share_status" style="@style/PageStatus" />
+</LinearLayout>

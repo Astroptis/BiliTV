@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?><i><chatserver>chat.bilibili.com</chatserver><chatid>137649199</chatid><mission>0</mission><maxlimit>1000</maxlimit><state>0</state><real_name>0</real_name><source>e-r</source>
+<d p="1.23,1,25,16777215,1700000000,0,abc,1">hello world</d>
+<d p="2.50,4,25,16711680,1700000001,0,def,2">底部弹幕</d>
+<d p="3.00,1,25,16777215,1700000002,0,ghi,3">重复内容</d>
+<d p="4.00,1,25,16777215,1700000003,0,jkl,4">重复内容</d>
+<d p="20.00,1,25,16777215,1700000004,0,mno,5">重复内容</d>
+</i>

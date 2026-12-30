@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#0F0F0F" android:clipChildren="false"
+    android:orientation="vertical" android:padding="32dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/search_title" style="@style/PageTitle"
+            android:layout_weight="1" android:text="搜索" />
+        <TextView android:id="@+id/search_keyword" style="@style/CapsuleButton"
+            android:text="输入关键词" android:textColor="#FB7299" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/search_categories"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:orientation="horizontal">
+        <TextView android:id="@+id/cat_video" style="@style/CapsuleButton"
+            android:text="视频" />
+        <TextView android:id="@+id/cat_user" style="@style/CapsuleButton"
+            android:text="UP主" />
+        <TextView android:id="@+id/cat_bangumi" style="@style/CapsuleButton"
+            android:text="番剧" />
+        <TextView android:id="@+id/cat_film" style="@style/CapsuleButton"
+            android:text="影视" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/search_history_row"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:orientation="horizontal" />
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/search_results"
+        android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_marginTop="12dp"
+        android:clipChildren="false" android:clipToPadding="false" />
+    <TextView android:id="@+id/search_status" style="@style/PageStatus" />
+</LinearLayout>

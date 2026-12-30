@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>BiliTV · TV UI 方向预览</title>
+<style>
+  :root {
+    --bg-page: #08080a;
+    --text: #ffffff;
+    --text-dim: #8a8a92;
+    --pink: #fb7299;
+    --frame-w: 1280px;
+    --frame-h: 720px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg-page); }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Source Han Sans SC", sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    padding: 40px 24px 96px;
+  }
+
+  .page-head {
+    max-width: 1360px; margin: 0 auto 32px; display: flex; align-items: baseline; gap: 16px;
+    flex-wrap: wrap;
+  }
+  .page-head h1 { font-size: 22px; margin: 0; font-weight: 600; letter-spacing: .02em; }
+  .page-head p { margin: 0; color: var(--text-dim); font-size: 13px; line-height: 1.6; }
+  .page-head .kbd {
+    display: inline-block; padding: 1px 6px; border-radius: 4px;
+    background: #1c1c22; border: 1px solid #2a2a33; font-size: 12px; color: #b9b9c4;
+  }
+
+  /* 每个方向的说明 + 画框 */
+  .dir { max-width: 1360px; margin: 0 auto 64px; }
+  .dir-head { display: flex; align-items: flex-start; gap: 20px; margin-bottom: 18px; flex-wrap: wrap; }
+  .dir-tag {
+    flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center;
+    font-size: 15px; font-weight: 700; background: #1a1a20; border: 1px solid #2c2c36;
+  }
+  .dir-tag.a { color: #d8d8e0; }
+  .dir-tag.b { color: var(--pink); border-color: #3a2530; background: #1d1418; }
+  .dir-tag.c { color: #8fd6ff; border-color: #1e3038; background: #101a1e; }
+  .dir-meta { flex: 1 1 520px; min-width: 320px; }
+  .dir-meta h2 { font-size: 17px; margin: 0 0 6px; font-weight: 600; }
+  .dir-meta p { margin: 0 0 8px; color: #a8a8b4; font-size: 13px; line-height: 1.65; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip {
+    font-size: 11.5px; color: #9a9aa6; background: #12121a; border: 1px solid #23232c;
+    padding: 3px 9px; border-radius: 999px; letter-spacing: .02em;
+  }
+
+  /* 电视画框 */
+  .tv {
+    width: var(--frame-w); height: var(--frame-h); position: relative; overflow: hidden;
+    border-radius: 6px; box-shadow: 0 30px 80px rgba(0,0,0,.7), 0 0 0 1px #1c1c24;
+    transform-origin: top left;
+  }
+  .tv-wrap { width: 100%; overflow: hidden; }
+  .tv-wrap > .tv { transform: scale(var(--s, 1)); }
+  .tv-wrap { height: calc(var(--frame-h) * var(--s, 1)); }
+
+  /* ───────── 通用：左侧导航 ───────── */
+  .rail {
+    position: absolute; left: 0; top: 0; width: 168px; height: 100%;
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+    padding: 0 0 0 22px;
+  }
+  .rail-item {
+    font-size: 19px; color: #7b7b88; padding: 9px 0; position: relative; letter-spacing: .04em;
+  }
+  .rail-item.on { color: #fff; font-weight: 600; }
+  .rail-item.on::before {
+    content: ""; position: absolute; left: -22px; top: 50%; transform: translateY(-50%);
+    width: 3px; height: 18px; border-radius: 2px; background: var(--pink);
+  }
+  .rail-item.focus {
+    color: #fff;
+    background: linear-gradient(90deg, rgba(251,114,153,.16), rgba(251,114,153,0));
+    border-radius: 8px; padding-left: 10px; margin-left: -10px;
+  }
+
+  .content { position: absolute; left: 168px; right: 0; top: 0; bottom: 0; }
+
+  /* ───────── 方向 A：极简深色 ───────── */
+  .a-scope { background: #0a0a0c; }
+  .a-scope .topbar {
+    position: absolute; left: 168px; right: 36px; top: 26px; display: flex;
+    justify-content: space-between; align-items: baseline;
+  }
+  .a-scope .topbar .t { font-size: 15px; color: #6f6f7c; letter-spacing: .18em; }
+  .a-scope .topbar .clock { font-size: 15px; color: #6f6f7c; letter-spacing: .1em; font-variant-numeric: tabular-nums; }
+  .a-grid {
+    position: absolute; left: 168px; right: 36px; top: 74px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 20px;
+  }
+  .a-card { position: relative; }
+  .a-cover {
+    aspect-ratio: 16 / 9; border-radius: 6px; position: relative; overflow: hidden;
+    display: grid; place-items: center;
+  }
+  .a-cover span { font-size: 12px; color: rgba(255,255,255,.5); letter-spacing: .1em; }
+  .a-title {
+    margin-top: 9px; font-size: 16px; line-height: 1.35; color: #dcdce4;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .a-meta { margin-top: 4px; font-size: 12.5px; color: #63636f; }
+  .a-card.focus .a-cover {
+    outline: 2px solid var(--pink); outline-offset: 2px;
+  }
+  .a-card.focus .a-cover::after {
+    content: ""; position: absolute; inset: 0;
+    box-shadow: inset 0 0 0 999px rgba(251,114,153,.07);
+  }
+  .a-card.focus .a-title { color: #fff; }
+  .a-card.focus { transform: scale(1.02); }
+
+  /* ───────── 方向 B：官方 TV 圆角卡片 ───────── */
+  .b-scope { background: radial-gradient(120% 90% at 50% 0%, #17171d 0%, #0e0e12 55%, #0a0a0d 100%); }
+  .b-scope .topbar {
+    position: absolute; left: 190px; right: 40px; top: 28px; display: flex;
+    justify-content: space-between; align-items: center;
+  }
+  .b-scope .brand { display: flex; align-items: center; gap: 10px; }
+  .b-scope .brand i {
+    width: 26px; height: 26px; border-radius: 8px; display: block;
+    background: linear-gradient(135deg, #fb7299, #ff9db5);
+  }
+  .b-scope .brand b { font-size: 15px; letter-spacing: .12em; color: #e8e8ef; font-weight: 600; }
+  .b-scope .clock { font-size: 14px; color: #7c7c8a; letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+  .b-grid {
+    position: absolute; left: 190px; right: 40px; top: 86px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px 24px;
+  }
+  .b-card {
+    background: #17171d; border-radius: 14px; padding: 10px 10px 12px;
+    border: 1px solid #202028;
+    box-shadow: 0 10px 26px rgba(0,0,0,.45);
+    position: relative;
+  }
+  .b-cover {
+    aspect-ratio: 16 / 9; border-radius: 9px; position: relative; overflow: hidden;
+    display: grid; place-items: center;
+  }
+  .b-cover span { font-size: 12px; color: rgba(255,255,255,.45); letter-spacing: .1em; }
+  .b-title {
+    margin: 11px 2px 0; font-size: 16.5px; line-height: 1.4; color: #e9e9f0;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .b-meta { margin: 7px 2px 0; font-size: 12.5px; color: #74747f; }
+  .b-card.focus {
+    background: #1e1e26; border-color: var(--pink);
+    box-shadow: 0 0 0 1px var(--pink), 0 14px 34px rgba(251,114,153,.22), 0 10px 26px rgba(0,0,0,.5);
+    transform: scale(1.035);
+  }
+  .b-card.focus .b-title { color: #fff; }
+  .b-badge {
+    position: absolute; right: 16px; top: 16px; font-size: 11px; padding: 2px 7px;
+    border-radius: 5px; background: rgba(0,0,0,.62); color: #dcdce4; letter-spacing: .04em;
+  }
+
+  /* ───────── 方向 C：影院大图 ───────── */
+  .c-scope { background: #06060a; }
+  .c-scope::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(130% 100% at 50% 50%, rgba(0,0,0,0) 40%, rgba(0,0,0,.55) 100%);
+  }
+  .c-grid {
+    position: absolute; left: 190px; right: 40px; top: 56px;
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px;
+  }
+  .c-card { position: relative; border-radius: 10px; overflow: hidden; }
+  .c-cover { aspect-ratio: 16 / 9; position: relative; display: grid; place-items: center; }
+  .c-cover span { font-size: 13px; color: rgba(255,255,255,.42); letter-spacing: .12em; }
+  .c-shade {
+    position: absolute; inset: 0;
+    background: linear-gradient(180deg, rgba(0,0,0,0) 42%, rgba(0,0,0,.82) 100%);
+  }
+  .c-text { position: absolute; left: 16px; right: 16px; bottom: 13px; }
+  .c-title { font-size: 18px; line-height: 1.32; color: #f2f2f7; text-shadow: 0 2px 12px rgba(0,0,0,.7); }
+  .c-meta { margin-top: 5px; font-size: 12.5px; color: rgba(255,255,255,.62); }
+  .c-card.focus { box-shadow: 0 0 0 2px var(--pink), 0 18px 40px rgba(251,114,153,.2); }
+  .c-card.focus .c-title { color: #fff; }
+
+  /* ───────── 播放页（暂停态）───────── */
+  .p-scope { background: #050507; }
+  .p-video {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(80% 70% at 30% 30%, #1d2430 0%, #0d1016 60%, #050507 100%);
+  }
+  .p-video .stamp {
+    position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%);
+    font-size: 13px; color: rgba(255,255,255,.22); letter-spacing: .3em;
+  }
+  .p-top {
+    position: absolute; left: 0; right: 0; top: 0; padding: 26px 40px 60px;
+    background: linear-gradient(180deg, rgba(0,0,0,.82), rgba(0,0,0,0));
+  }
+  .p-top h3 { margin: 0; font-size: 21px; font-weight: 600; color: #fff; letter-spacing: .01em; }
+  .p-top .sub { margin-top: 8px; font-size: 13.5px; color: rgba(255,255,255,.6); display: flex; gap: 14px; align-items: center; }
+  .p-pill {
+    font-size: 12px; padding: 3px 10px; border-radius: 999px;
+    border: 1px solid rgba(255,255,255,.22); color: #e6e6ee;
+  }
+  .p-bottom {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 40px 30px;
+    background: linear-gradient(0deg, rgba(0,0,0,.9), rgba(0,0,0,0));
+  }
+  .p-track { height: 6px; border-radius: 999px; background: rgba(255,255,255,.16); position: relative; }
+  .p-buffer { position: absolute; left: 0; top: 0; bottom: 0; width: 62%; border-radius: 999px; background: rgba(255,255,255,.24); }
+  .p-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 41%; border-radius: 999px; background: linear-gradient(90deg, #fb7299, #ff9db5); }
+  .p-dot {
+    position: absolute; left: 41%; top: 50%; width: 14px; height: 14px; margin-left: -7px;
+    margin-top: -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(251,114,153,.28);
+  }
+  .p-times { margin-top: 10px; display: flex; justify-content: space-between; font-size: 12.5px; color: rgba(255,255,255,.55); font-variant-numeric: tabular-nums; }
+  .p-caps { margin-top: 18px; display: flex; gap: 12px; align-items: center; }
+  .cap {
+    height: 40px; padding: 0 18px; border-radius: 20px; display: flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.13);
+    font-size: 14px; color: #eaeaef; letter-spacing: .02em;
+  }
+  .cap.primary { background: rgba(255,255,255,.94); color: #111; border-color: transparent; font-weight: 600; }
+  .cap.focus {
+    background: rgba(251,114,153,.2); border-color: var(--pink); color: #fff;
+    box-shadow: 0 0 0 1px var(--pink), 0 8px 22px rgba(251,114,153,.28);
+  }
+  .cap .g { opacity: .7; font-size: 12px; }
+
+  /* 说明脚注 */
+  .note {
+    max-width: 1360px; margin: -34px auto 64px; padding: 14px 16px; border-radius: 10px;
+    background: #101016; border: 1px solid #1e1e28; color: #9a9aa8; font-size: 12.5px; line-height: 1.75;
+  }
+  .note b { color: #d6d6e0; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div class="page-head">
+  <h1>BiliTV · TV UI 方向预览</h1>
+  <p>三个方向都是 1280×720（盒子实际分辨率）。封面是占位块，正式实现会换成真实封面图。
+     焦点态在每张画框里各标了一个。按 <span class="kbd">Ctrl</span> + <span class="kbd">-</span> / <span class="kbd">+</span> 可缩放整页。</p>
+</div>
+
+<!-- ══════════════ 方向 A ══════════════ -->
+<section class="dir">
+  <div class="dir-head">
+    <div class="dir-tag a">A</div>
+    <div class="dir-meta">
+      <h2>极简深色（BBLL 一路）</h2>
+      <p>没有卡片底色，封面直接浮在深色背景上，靠留白和字重分层。信息密度最高，一屏 12 个视频；
+         焦点只用 2px 粉色细描边 + 标题变白，安静、不抢画面。</p>
+      <div class="chips">
+        <span class="chip">背景 #0A0A0C</span>
+        <span class="chip">圆角 6px</span>
+        <span class="chip">标题 16sp / 1 行</span>
+        <span class="chip">4 列 · 间距 20</span>
+        <span class="chip">无阴影</span>
+      </div>
+    </div>
+  </div>
+  <div class="tv-wrap" style="--s:1">
+    <div class="tv a-scope">
+      <div class="rail">
+        <div class="rail-item on">推荐</div>
+        <div class="rail-item">动态</div>
+        <div class="rail-item">关注</div>
+        <div class="rail-item">直播</div>
+        <div class="rail-item">搜索</div>
+        <div class="rail-item">历史</div>
+        <div class="rail-item">收藏</div>
+      </div>
+      <div class="content">
+        <div class="topbar"><span class="t">为你推荐</span><span class="clock">22:41</span></div>
+        <div class="a-grid">
+          <div class="a-card">
+            <div class="a-cover" style="background:linear-gradient(135deg,#2b3140,#151922)"><span>16:9 封面</span></div>
+            <div class="a-title">Faker 了一辈子的蹲方魂 终于…</div>
+            <div class="a-meta">某UP主 · 12:04</div>
+          </div>
+          <div class="a-card focus">
+            <div class="a-cover" style="background:linear-gradient(135deg,#3a2b34,#1b1218)"><span>16:9 封面</span></div>
+            <div class="a-title">深夜食堂：一个人的关东煮</div>
+            <div class="a-meta">美食区UP · 08:31</div>
+          </div>
+          <div class="a-card">
+            <div class="a-cover" style="background:linear-gradient(135deg,#243338,#101a1d)"><span>16:9 封面</span></div>
+            <div class="a-title">老式 CRT 电视修复全过程</div>
+            <div class="a-meta">硬核维修 · 21:57</div>
+          </div>
+          <div class="a-card">
+            <div class="a-cover" style="background:linear-gradient(135deg,#2f2a20,#171410)"><span>16:9 封面</span></div>
+            <div class="a-title">拆解：三十年前的随身听还能响吗</div>
+            <div class="a-meta">数码区UP · 15:12</div>
+          </div>
+          <div class="a-card">
+            <div class="a-cover" style="background:linear-gradient(135deg,#252b3a,#12151c)"><span>16:9 封面</span></div>
+            <div class="a-title">把旧手机改成桌面时钟</div>
+            <div class="a-meta">折腾UP · 06:44</div>
+          </div>
+          <div class="a-card">
+            <div class="a-cover" style="background:linear-gradient(135deg,#2c2438,#161020)"><span>16:9 封面</span></div>
+            <div class="a-title">凌晨三点的便利店</div>
+            <div class="a-meta">生活区UP · 18:20</div>
+          </div>
+          <div class="a-card">
+            <div class="a-cover" style="background:linear-gradient(135deg,#22302b,#101815)"><span>16:9 封面</span></div>
+            <div class="a-title">野外露营的一晚</div>
+            <div class="a-meta">户外UP · 25:03</div>
+          </div>
+          <div class="a-card">
+            <div class="a-cover" style="background:linear-gradient(135deg,#33272b,#191216)"><span>16:9 封面</span></div>
+            <div class="a-title">手冲咖啡的三分钟</div>
+            <div class="a-meta">咖啡UP · 03:52</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 方向 B ══════════════ -->
+<section class="dir">
+  <div class="dir-head">
+    <div class="dir-tag b">B</div>
+    <div class="dir-meta">
+      <h2>官方 TV 圆角卡片（B 站粉）</h2>
+      <p>卡片有独立底色和圆角，像一个个实体块；焦点时卡片底色提亮 + 粉色描边 + 柔光，
+         一眼能看出「选中了哪个」。一屏 9 个视频，字号更大，三米外也清楚。</p>
+      <div class="chips">
+        <span class="chip">背景 #0E0E12 → 径向渐变</span>
+        <span class="chip">卡片 #17171D / 圆角 14px</span>
+        <span class="chip">标题 16.5sp / 2 行</span>
+        <span class="chip">3 列 · 间距 24</span>
+        <span class="chip">焦点柔光 + 放大 1.035</span>
+      </div>
+    </div>
+  </div>
+  <div class="tv-wrap" style="--s:1">
+    <div class="tv b-scope">
+      <div class="rail">
+        <div class="rail-item on">推荐</div>
+        <div class="rail-item">动态</div>
+        <div class="rail-item">关注</div>
+        <div class="rail-item">直播</div>
+        <div class="rail-item">搜索</div>
+        <div class="rail-item">历史</div>
+        <div class="rail-item">收藏</div>
+      </div>
+      <div class="content">
+        <div class="topbar">
+          <div class="brand"><i></i><b>BILITV</b></div>
+          <span class="clock">22:41</span>
+        </div>
+        <div class="b-grid">
+          <div class="b-card">
+            <div class="b-cover" style="background:linear-gradient(135deg,#2b3140,#151922)"><span>16:9 封面</span></div>
+            <div class="b-badge">12:04</div>
+            <div class="b-title">Faker 了一辈子的蹲方魂 终于…</div>
+            <div class="b-meta">某UP主 · 3.2 万播放</div>
+          </div>
+          <div class="b-card focus">
+            <div class="b-cover" style="background:linear-gradient(135deg,#3a2b34,#1b1218)"><span>16:9 封面</span></div>
+            <div class="b-badge">08:31</div>
+            <div class="b-title">深夜食堂：一个人的关东煮</div>
+            <div class="b-meta">美食区UP · 1.1 万播放</div>
+          </div>
+          <div class="b-card">
+            <div class="b-cover" style="background:linear-gradient(135deg,#243338,#101a1d)"><span>16:9 封面</span></div>
+            <div class="b-badge">21:57</div>
+            <div class="b-title">老式 CRT 电视修复全过程</div>
+            <div class="b-meta">硬核维修 · 8,402 播放</div>
+          </div>
+          <div class="b-card">
+            <div class="b-cover" style="background:linear-gradient(135deg,#2f2a20,#171410)"><span>16:9 封面</span></div>
+            <div class="b-badge">15:12</div>
+            <div class="b-title">拆解：三十年前的随身听还能响吗</div>
+            <div class="b-meta">数码区UP · 2.7 万播放</div>
+          </div>
+          <div class="b-card">
+            <div class="b-cover" style="background:linear-gradient(135deg,#252b3a,#12151c)"><span>16:9 封面</span></div>
+            <div class="b-badge">06:44</div>
+            <div class="b-title">把旧手机改成桌面时钟</div>
+            <div class="b-meta">折腾UP · 5,190 播放</div>
+          </div>
+          <div class="b-card">
+            <div class="b-cover" style="background:linear-gradient(135deg,#2c2438,#161020)"><span>16:9 封面</span></div>
+            <div class="b-badge">18:20</div>
+            <div class="b-title">凌晨三点的便利店</div>
+            <div class="b-meta">生活区UP · 6.4 万播放</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 方向 C ══════════════ -->
+<section class="dir">
+  <div class="dir-head">
+    <div class="dir-tag c">C</div>
+    <div class="dir-meta">
+      <h2>影院大图（封面主导）</h2>
+      <p>放弃卡片和列表感，封面铺满整块，标题压在图片底部渐变上。视觉冲击最强、最适合「随便看看」，
+         但一屏只有 4 个，翻页次数会变多。</p>
+      <div class="chips">
+        <span class="chip">背景 #06060A + 暗角</span>
+        <span class="chip">封面满铺 · 圆角 10px</span>
+        <span class="chip">标题压在图上 18sp</span>
+        <span class="chip">2 列 · 间距 22</span>
+        <span class="chip">焦点粉色外描边</span>
+      </div>
+    </div>
+  </div>
+  <div class="tv-wrap" style="--s:1">
+    <div class="tv c-scope">
+      <div class="rail">
+        <div class="rail-item on">推荐</div>
+        <div class="rail-item">动态</div>
+        <div class="rail-item">关注</div>
+        <div class="rail-item">直播</div>
+        <div class="rail-item">搜索</div>
+        <div class="rail-item">历史</div>
+        <div class="rail-item">收藏</div>
+      </div>
+      <div class="content">
+        <div class="c-grid">
+          <div class="c-card">
+            <div class="c-cover" style="background:linear-gradient(135deg,#2b3140,#151922)"><span>16:9 封面</span></div>
+            <div class="c-shade"></div>
+            <div class="c-text">
+              <div class="c-title">Faker 了一辈子的蹲方魂 终于…</div>
+              <div class="c-meta">某UP主 · 12:04 · 3.2 万播放</div>
+            </div>
+          </div>
+          <div class="c-card focus">
+            <div class="c-cover" style="background:linear-gradient(135deg,#3a2b34,#1b1218)"><span>16:9 封面</span></div>
+            <div class="c-shade"></div>
+            <div class="c-text">
+              <div class="c-title">深夜食堂：一个人的关东煮</div>
+              <div class="c-meta">美食区UP · 08:31 · 1.1 万播放</div>
+            </div>
+          </div>
+          <div class="c-card">
+            <div class="c-cover" style="background:linear-gradient(135deg,#243338,#101a1d)"><span>16:9 封面</span></div>
+            <div class="c-shade"></div>
+            <div class="c-text">
+              <div class="c-title">老式 CRT 电视修复全过程</div>
+              <div class="c-meta">硬核维修 · 21:57 · 8,402 播放</div>
+            </div>
+          </div>
+          <div class="c-card">
+            <div class="c-cover" style="background:linear-gradient(135deg,#2f2a20,#171410)"><span>16:9 封面</span></div>
+            <div class="c-shade"></div>
+            <div class="c-text">
+              <div class="c-title">拆解：三十年前的随身听还能响吗</div>
+              <div class="c-meta">数码区UP · 15:12 · 2.7 万播放</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 播放页 ══════════════ -->
+<section class="dir">
+  <div class="dir-head">
+    <div class="dir-tag b">▷</div>
+    <div class="dir-meta">
+      <h2>播放页（暂停态）· 以 B 为基础</h2>
+      <p>播放时控件完全隐藏；暂停后顶部渐变浮出标题，底部浮出进度条和胶囊按钮。
+         进度条用 B 站粉渐变 + 已缓冲段，比现在的系统黄色横条干净很多。</p>
+      <div class="chips">
+        <span class="chip">顶部/底部渐变压暗</span>
+        <span class="chip">进度条 6px 圆角</span>
+        <span class="chip">按钮胶囊 40px 高</span>
+        <span class="chip">焦点粉色填充 + 柔光</span>
+      </div>
+    </div>
+  </div>
+  <div class="tv-wrap" style="--s:1">
+    <div class="tv p-scope">
+      <div class="p-video"><span class="stamp">视频画面</span></div>
+      <div class="p-top">
+        <h3>深夜食堂：一个人的关东煮</h3>
+        <div class="sub">
+          <span>美食区UP</span>
+          <span>·</span>
+          <span>1.1 万播放</span>
+          <span>·</span>
+          <span>236 弹幕</span>
+          <span class="p-pill">+ 关注</span>
+        </div>
+      </div>
+      <div class="p-bottom">
+        <div class="p-track">
+          <div class="p-buffer"></div>
+          <div class="p-fill"></div>
+          <div class="p-dot"></div>
+        </div>
+        <div class="p-times"><span>03:41</span><span>08:31</span></div>
+        <div class="p-caps">
+          <div class="cap primary"><span>❚❚</span></div>
+          <div class="cap"><span class="g">−10s</span></div>
+          <div class="cap"><span class="g">+10s</span></div>
+          <div class="cap focus">清晰度 <span class="g">1080P</span></div>
+          <div class="cap">音量 <span class="g">自动平衡</span></div>
+          <div class="cap">弹幕 <span class="g">开</span></div>
+          <div class="cap">点赞 <span class="g">1.2万</span></div>
+          <div class="cap">收藏</div>
+          <div class="cap">分享</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="note">
+  <b>说明：</b>三个方向都能在现有 Java 工程里实现，改动集中在 <b>drawable / layout / 少量自定义 View</b>，
+  不触碰接口、播放、弹幕逻辑。<br>
+  代价预估：方向 A 最省（只改样式，约 1 屏半天）；B 中等（要重排卡片内边距、焦点态、圆角裁切）；
+  C 最贵（标题压在图上要处理不同比例的封面裁切，且一屏信息变少）。
+</div>
+
+<script>
+  // 让 1280px 画框自适应窗口宽度
+  function fit() {
+    var scale = Math.min(1, (window.innerWidth - 48) / 1280);
+    document.querySelectorAll('.tv-wrap').forEach(function (w) {
+      w.style.setProperty('--s', scale);
+    });
+  }
+  window.addEventListener('resize', fit);
+  fit();
+</script>
+</body>
+</html>

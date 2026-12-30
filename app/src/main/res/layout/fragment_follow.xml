@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 根布局必须是 match_parent：里面 RecyclerView 用 0dp + weight=1，
+     如果根是 wrap_content，父容器不分配剩余空间，列表高度会变成 0（整页空白）。 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="#0E0E12" android:orientation="vertical">
+
+    <TextView style="@style/PageTitle" android:text="关注" />
+
+    <TextView android:id="@+id/follow_status" style="@style/PageStatus" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/follow_list"
+        android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_marginTop="8dp"
+        android:clipChildren="false" android:clipToPadding="false"
+        android:paddingStart="14dp" android:paddingEnd="14dp"
+        android:paddingBottom="20dp" />
+</LinearLayout>
